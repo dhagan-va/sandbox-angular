@@ -1,27 +1,33 @@
 const express = require('express');
-const { execSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
 const app = express();
 const PORT = 3000;
 
-// Find the nearest git repo by walking up from the server file's directory
+// Run a git command using spawnSync (avoids shell % escaping issues on Windows)
+function git(args, cwd) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(' ')} failed`);
+  return (result.stdout || '').trim();
+}
+
+// Walk up from __dirname to find the nearest .git folder
 function findGitRoot(startDir) {
   let dir = startDir;
   while (true) {
     if (fs.existsSync(path.join(dir, '.git'))) return dir;
     const parent = path.dirname(dir);
-    if (parent === dir) break; // reached filesystem root
+    if (parent === dir) break;
     dir = parent;
   }
-  // fallback: use process.cwd()
   return process.cwd();
 }
 const GIT_ROOT = findGitRoot(__dirname);
 console.log(`Using git repo at: ${GIT_ROOT}`);
 
-// Allow any localhost origin (dev server may use a random port)
+// Allow any localhost origin (Angular dev server may use a random port)
 app.use((req, res, next) => {
   const origin = req.headers.origin || '';
   if (origin.startsWith('http://localhost')) {
@@ -33,34 +39,21 @@ app.use((req, res, next) => {
 
 app.get('/api/branches', (req, res) => {
   try {
-    // Get all local branches with their upstream and commit info
-    const localRaw = execSync(
-      'git branch --format=%(refname:short)|%(upstream:short)|%(objectname:short)|%(contents:subject)',
-      { cwd: GIT_ROOT, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }
-    ).trim();
+    const fmt = '%(refname:short)|%(upstream:short)|%(objectname:short)|%(contents:subject)';
+    const fmtR = '%(refname:short)|%(objectname:short)|%(contents:subject)';
 
-    // Get remote-only branches
-    const remoteRaw = execSync(
-      'git branch -r --format=%(refname:short)|%(objectname:short)|%(contents:subject)',
-      { cwd: GIT_ROOT, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }
-    ).trim();
+    const localRaw = git(['branch', `--format=${fmt}`], GIT_ROOT);
+    const remoteRaw = git(['branch', '-r', `--format=${fmtR}`], GIT_ROOT);
 
-    // Current branch
     let currentBranch = '';
-    try {
-      currentBranch = execSync('git rev-parse --abbrev-ref HEAD', {
-        cwd: GIT_ROOT,
-        encoding: 'utf8',
-        stdio: ['pipe', 'pipe', 'ignore']
-      }).trim();
-    } catch (_) {}
+    try { currentBranch = git(['rev-parse', '--abbrev-ref', 'HEAD'], GIT_ROOT); } catch (_) {}
 
     const localBranches = localRaw
       ? localRaw.split('\n').map(line => {
           const [name, upstream, hash, ...msgParts] = line.split('|');
           return {
             name: name.trim(),
-            upstream: upstream ? upstream.trim() : null,
+            upstream: upstream ? upstream.trim() || null : null,
             hash: hash ? hash.trim() : null,
             message: msgParts.join('|').trim(),
             type: 'local',
@@ -69,9 +62,7 @@ app.get('/api/branches', (req, res) => {
         })
       : [];
 
-    const remoteNames = new Set(
-      localBranches.map(b => b.upstream).filter(Boolean)
-    );
+    const remoteNames = new Set(localBranches.map(b => b.upstream).filter(Boolean));
 
     const remoteBranches = remoteRaw
       ? remoteRaw.split('\n')
@@ -86,14 +77,10 @@ app.get('/api/branches', (req, res) => {
               isCurrent: false
             };
           })
-          // Exclude remotes that are already tracked by a local branch
           .filter(b => !remoteNames.has(b.name) && !b.name.includes('HEAD'))
       : [];
 
-    res.json({
-      currentBranch,
-      branches: [...localBranches, ...remoteBranches]
-    });
+    res.json({ currentBranch, branches: [...localBranches, ...remoteBranches] });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
