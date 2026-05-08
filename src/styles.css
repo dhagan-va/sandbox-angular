@@ -1,0 +1,140 @@
+/* Global reset */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0d1117;
+  color: #c9d1d9;
+  min-height: 100vh;
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #58a6ff;
+  margin-bottom: 24px;
+  letter-spacing: -0.5px;
+}
+
+/* Loading / error */
+.status {
+  padding: 16px;
+  border-radius: 8px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  color: #8b949e;
+}
+.status.error {
+  border-color: #f85149;
+  color: #f85149;
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 20px;
+  font-size: 0.85rem;
+  color: #8b949e;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.dot.current { background: #3fb950; }
+.dot.local   { background: #58a6ff; }
+.dot.remote  { background: #d29922; }
+
+/* SVG Diagram */
+.diagram {
+  display: block;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  margin-bottom: 32px;
+  overflow: visible;
+}
+
+.edge {
+  stroke: #30363d;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.node-rect {
+  stroke-width: 2;
+}
+.node-rect.local   { fill: #1c2d3e; stroke: #58a6ff; }
+.node-rect.remote  { fill: #2a2000; stroke: #d29922; }
+.node-rect.current { fill: #0f2d16; stroke: #3fb950; }
+
+.node-name {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #e6edf3;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+.node-hash {
+  font-size: 10px;
+  fill: #8b949e;
+  font-family: monospace;
+}
+
+/* Table */
+.branch-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.branch-table th {
+  text-align: left;
+  padding: 10px 14px;
+  background: #21262d;
+  color: #8b949e;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #30363d;
+}
+.branch-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid #21262d;
+  vertical-align: middle;
+}
+.branch-table tr:last-child td {
+  border-bottom: none;
+}
+.branch-table tr.active td {
+  background: #0f2d16;
+  color: #3fb950;
+}
+.branch-table code {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: #8b949e;
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge.local  { background: #1c2d3e; color: #58a6ff; border: 1px solid #58a6ff; }
+.badge.remote { background: #2a2000; color: #d29922; border: 1px solid #d29922; }

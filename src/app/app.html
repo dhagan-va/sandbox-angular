@@ -1,0 +1,52 @@
+<!-- git-branch-viewer -->
+<div class="page">
+  <h1>Git Branch Diagram</h1>
+
+  <div *ngIf="loading()" class="status">Loading branches&hellip;</div>
+  <div *ngIf="error()" class="status error">{{ error() }}</div>
+
+  <div *ngIf="!loading() && !error()" class="diagram-wrap">
+    <p class="legend">
+      <span class="dot current"></span> current &nbsp;
+      <span class="dot local"></span> local &nbsp;
+      <span class="dot remote"></span> remote
+    </p>
+
+    <svg [attr.width]="svgWidth" [attr.height]="svgHeight" class="diagram">
+      <!-- edges -->
+      <line
+        *ngFor="let e of edges"
+        [attr.x1]="e.x1" [attr.y1]="e.y1"
+        [attr.x2]="e.x2" [attr.y2]="e.y2"
+        class="edge"
+      />
+
+      <!-- nodes -->
+      <g *ngFor="let n of nodes; trackBy: trackByName"
+         [attr.transform]="'translate(' + (n.cx - nodeW/2) + ',' + (n.cy - nodeH/2) + ')'">
+        <rect
+          [attr.width]="nodeW"
+          [attr.height]="nodeH"
+          rx="8"
+          [class]="'node-rect ' + (n.isCurrent ? 'current' : n.type)"
+        />
+        <text x="10" y="17" class="node-name">{{ n.name }}</text>
+        <text x="10" y="34" class="node-hash" *ngIf="n.hash">{{ n.hash }} {{ n.message | slice:0:28 }}</text>
+      </g>
+    </svg>
+
+    <!-- Table view -->
+    <table class="branch-table">
+      <thead><tr><th>Branch</th><th>Type</th><th>Tracking</th><th>Commit</th><th>Message</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let b of branches(); trackBy: trackByName" [class.active]="b.isCurrent">
+          <td>{{ b.isCurrent ? '★ ' : '' }}{{ b.name }}</td>
+          <td><span class="badge" [class]="b.type">{{ b.type }}</span></td>
+          <td>{{ b.upstream || '—' }}</td>
+          <td><code>{{ b.hash }}</code></td>
+          <td>{{ b.message | slice:0:50 }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
